@@ -2,14 +2,14 @@
 # set -x
 ##############################################################################
 #
-#    Serverwide reCAPTCHA VALIDATION FOR WordPress Login page $ v.0.10-Free
+#    Serverwide reCAPTCHA VALIDATION FOR WordPress Login page $ v.0.11-Free
 #
-#    Copyright (C) 2016-2024 Alex S Grebenschikov
+#    Copyright (C) 2016-2026 Alex S Grebenschikov
 #    Written by Alex S Grebenschikov
 #            web-site:  www.poralix.com
 #            emails to: support@poralix.com
 #
-#    Last modified: Wed May 22 15:30:46 +07 2024
+#    Last modified: Thu Nov 26 15:02:31 +07 2026
 #
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -33,15 +33,15 @@
 #
 #############################################################################
 
-V="v.0.10-Free";
+V="v.0.11-Free";
 
 copyright()
 {
     echo "##############################################################################";
     echo "#                                                                            #";
-    echo "#    reCAPTCHA VALIDATION FOR WordPress Login page $ ${V}              #";
+    echo "#    reCAPTCHA VALIDATION FOR WordPress Login page $ ${V}             #";
     echo "#                                                                            #";
-    echo "#    Copyright (C) 2016-2024  Alex S Grebenschikov                           #";
+    echo "#    Copyright (C) 2016-2026  Alex S Grebenschikov                           #";
     echo "#    Written by Alex S Grebenschikov                                         #";
     echo "#            web-site:  www.poralix.com                                      #";
     echo "#            emails to: support@poralix.com                                  #";
@@ -114,40 +114,75 @@ echo "Installing cron job ${CRON_FILE}";
 perl -pi -e "s#\|DIR_INSTALL\|#${DIR_INSTALL}#" ${DIR_INSTALL}/cron/run_with_cron;
 chmod 755 ${DIR_INSTALL}/cron/run_with_cron;
 
-echo "Updating Apache configs";
+if grep -q -E "^webserver=(nginx_apache|apache|litespeed)$" /usr/local/directadmin/custombuild/options.conf;
+then
+    echo "Updating Apache/LiteSpeed configs";
 
-HIC_FILE="/etc/httpd/conf/extra/httpd-includes.conf";
-HPRC_FILE="/etc/httpd/conf/extra/httpd-poralix-recaptcha.conf";
+    HIC_FILE="/etc/httpd/conf/extra/httpd-includes.conf";
+    HPRC_FILE="/etc/httpd/conf/extra/httpd-poralix-recaptcha.conf";
 
-if [ ! -f "${HIC_FILE}" ]; then
-    echo "[ERROR] Apache file ${HIC_FILE} was not found! You need to have Apache installed and running. Terminating...";
+    if [ ! -f "${HIC_FILE}" ]; then
+        echo "[ERROR] Apache file ${HIC_FILE} was not found! You need to have Apache installed and running. Terminating...";
+        exit 3;
+    fi;
+
+    touch "${HPRC_FILE}";
+    copyright > "${HPRC_FILE}";
+    echo "" >> "${HPRC_FILE}";
+    echo 'Alias "/__captcha_validation/" "'${DIR_INSTALL}'/"' >> "${HPRC_FILE}";
+    echo "" >> "${HPRC_FILE}";
+
+    echo '<LocationMatch "wp-login.php">' >> "${HPRC_FILE}";
+    echo '        RewriteCond %{DOCUMENT_ROOT}/.disable_recaptcha !-f' >> "${HPRC_FILE}";
+    echo '        RewriteCond '${DIR_INSTALL}'/_data/ips/_%{REMOTE_ADDR}.dat !-f' >> "${HPRC_FILE}";
+    echo '        RewriteCond '${DIR_INSTALL}'/_data/ips/_%{HTTP:X-Forwarded-For}.dat !-f' >> "${HPRC_FILE}";
+    echo '        RewriteCond '${DIR_INSTALL}'/_data/ips/_%{HTTP:CF-Connecting-IP}.dat !-f' >> "${HPRC_FILE}";
+    echo '        RewriteRule ^ https://'$(hostname -f)'/__captcha_validation/?ref=%{REQUEST_SCHEME}://%{SERVER_NAME}&uri=%{REQUEST_URI}&c=%{REMOTE_ADDR} [L,R=302]' >> "${HPRC_FILE}";
+    echo '</LocationMatch>' >> "${HPRC_FILE}";
+    echo "" >> "${HPRC_FILE}";
+
+    c=$(grep -c "${HPRC_FILE}" "${HIC_FILE}");
+    if [ "$c" == "0" ]; then
+        echo "##-- Poralix reCaptcha Validation for WordPress --##" >> "${HIC_FILE}";
+        echo "Include ${HPRC_FILE}" >> "${HIC_FILE}";
+        echo "##-- Poralix reCaptcha Validation for WordPress --##" >> "${HIC_FILE}";
+    fi;
+
+    /usr/local/directadmin/directadmin taskq --run "action=httpd&value=restart";
+
+elif grep -q -E "^webserver=openlitespeed$" /usr/local/directadmin/custombuild/options.conf;
+then
+    echo "Updating OpenLiteSpeed configs";
+
+    test -d /usr/local/directadmin/custombuild/custom || mkdir /usr/local/directadmin/custombuild/custom;
+    perl -pi -e "s#^__captcha_validation=.*\n##" /usr/local/directadmin/custombuild/custom/webapps.list;
+    echo "__captcha_validation=$(basename ${DIR_INSTALL})" >> /usr/local/directadmin/custombuild/custom/webapps.list;
+
+    test -d /usr/local/directadmin/data/templates/custom/ || mkdir /usr/local/directadmin/data/templates/custom/;
+
+    HPRC_FILE="/usr/local/directadmin/data/templates/custom/cust_openlitespeed.CUSTOM.5.pre";
+    test -f "${HPRC_FILE}" && HPRC_FILE="/usr/local/directadmin/data/templates/custom/cust_openlitespeed.CUSTOM.5.post";
+
+    touch "${HPRC_FILE}";
+    echo "" >> "${HPRC_FILE}";
+    echo -e '\tRewriteCond %{REQUEST_URI} ^/wp-login\.php [NC] #__captcha_validation' >> "${HPRC_FILE}";
+    echo -e '\tRewriteCond %{DOCUMENT_ROOT}/.disable_recaptcha !-f #__captcha_validation' >> "${HPRC_FILE}";
+    echo -e '\tRewriteCond '${DIR_INSTALL}'/_data/ips/_%{REMOTE_ADDR}.dat !-f #__captcha_validation' >> "${HPRC_FILE}";
+    echo -e '\tRewriteCond '${DIR_INSTALL}'/_data/ips/_%{HTTP:X-Forwarded-For}.dat !-f #__captcha_validation' >> "${HPRC_FILE}";
+    echo -e '\tRewriteCond '${DIR_INSTALL}'/_data/ips/_%{HTTP:CF-Connecting-IP}.dat !-f #__captcha_validation' >> "${HPRC_FILE}";
+    echo -e '\tRewriteRule ^ https://'$(hostname -f)'/__captcha_validation/?ref=https://%{HTTP_HOST}&uri=%{REQUEST_URI}&c=%{REMOTE_ADDR} [L,R=302] #__captcha_validation' >> "${HPRC_FILE}";
+    echo "" >> "${HPRC_FILE}";
+
+    /usr/local/directadmin/custombuild/build rewrite_confs;
+else
+
+    echo "[ERROR] Unsupported webserver detected. Terminating...";
     exit 3;
-fi;
 
-touch ${HPRC_FILE};
-copyright > ${HPRC_FILE};
-echo "" >> ${HPRC_FILE};
-echo 'Alias "/__captcha_validation/" "'${DIR_INSTALL}'/"' >> ${HPRC_FILE};
-echo "" >> ${HPRC_FILE};
-echo '<LocationMatch "wp-login.php">' >> ${HPRC_FILE};
-echo '        RewriteCond %{DOCUMENT_ROOT}/.disable_recaptcha !-f' >> ${HPRC_FILE};
-echo '        RewriteCond '${DIR_INSTALL}'/_data/ips/_%{REMOTE_ADDR}.dat !-f' >> ${HPRC_FILE};
-echo '        RewriteCond '${DIR_INSTALL}'/_data/ips/_%{HTTP:X-Forwarded-For}.dat !-f' >> ${HPRC_FILE};
-echo '        RewriteCond '${DIR_INSTALL}'/_data/ips/_%{HTTP:CF-Connecting-IP}.dat !-f' >> ${HPRC_FILE};
-echo '        RewriteRule ^ http://'$(hostname -f)'/__captcha_validation/?ref=%{REQUEST_SCHEME}://%{SERVER_NAME}&uri=%{REQUEST_URI}&c=%{REMOTE_ADDR} [L]' >> ${HPRC_FILE};
-echo '</LocationMatch>' >> ${HPRC_FILE};
-echo "" >> ${HPRC_FILE};
-
-c=`grep -c ${HPRC_FILE} ${HIC_FILE}`;
-if [ "$c" == "0" ]; then
-    echo "##-- Poralix reCaptcha Validation for WordPress --##" >> ${HIC_FILE};
-    echo "Include ${HPRC_FILE}" >> ${HIC_FILE};
-    echo "##-- Poralix reCaptcha Validation for WordPress --##" >> ${HIC_FILE};
 fi;
 
 [ -d "${DIR_INSTALL}/install" ] && rm -rf "${DIR_INSTALL}/install";
 
-service httpd restart;
 
 echo "Installation completed";
 echo "";

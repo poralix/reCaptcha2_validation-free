@@ -2,14 +2,14 @@
 #set -x
 ##############################################################################
 #
-#    Serverwide reCAPTCHA VALIDATION FOR WordPress Login page $ v.0.10-Free
+#    Serverwide reCAPTCHA VALIDATION FOR WordPress Login page $ v.0.11-Free
 #
-#    Copyright (C) 2016-2024 Alex S Grebenschikov
+#    Copyright (C) 2016-2026 Alex S Grebenschikov
 #    Written by Alex S Grebenschikov
 #            web-site:  www.poralix.com
 #            emails to: support@poralix.com
 #
-#    Last modified: Wed May 22 15:30:46 +07 2024
+#    Last modified: Thu Nov 26 15:02:31 +07 2026
 #
 #    This program is free software: you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -33,7 +33,7 @@
 #
 #############################################################################
 
-V="v.0.10-Free";
+V="v.0.11-Free";
 
 copyright()
 {
@@ -41,7 +41,7 @@ copyright()
     echo "#                                                                            #";
     echo "#    reCAPTCHA VALIDATION FOR WordPress Login page $ ${V}              #";
     echo "#                                                                            #";
-    echo "#    Copyright (C) 2016-2024  Alex S Grebenschikov                           #";
+    echo "#    Copyright (C) 2016-2026  Alex S Grebenschikov                           #";
     echo "#    Written by Alex S Grebenschikov                                         #";
     echo "#            web-site:  www.poralix.com                                      #";
     echo "#            emails to: support@poralix.com                                  #";

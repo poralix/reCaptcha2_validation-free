@@ -1,10 +1,10 @@
 # Version
 
-Serverwide reCAPTCHA VALIDATION FOR WordPress Login page $ v.0.10-Free (beta)
+Serverwide reCAPTCHA VALIDATION FOR WordPress Login page $ v.0.11-Free (beta)
 
 # Copyright notice
 
-Copyright (C) 2016-2024 Alex S Grebenschikov.
+Copyright (C) 2016-2026 Alex S Grebenschikov.
 Written by Alex S Grebenschikov.
 
 - Turkish translation made by Evrim Altay Koluaçık (@altayevrim)
@@ -43,9 +43,10 @@ AUTHORS: Mike Crawford, Ben Maurer
 
 # Requirements
 
-- Apache is required either as a front-end or a back-end behind NGINX as a reverse proxy.
-- PHP.
-- Pair of keys from https://www.google.com/recaptcha/admin registered for your hostname.
+- Apache is required either as a front-end or a back-end behind NGINX as a reverse proxy
+- OpenLiteSpeed can be used on a DirectAdmin server
+- PHP
+- Pair of keys from https://www.google.com/recaptcha/admin registered for your hostname
 
 # IPv6 
 
@@ -104,6 +105,7 @@ If you previously disabled reCaptcha for a domain follow the guide to enable it 
 
 # History of changes
 
+- version 0.11: Hostname verification added in reCaptcha response. OpenLiteSpeed on DirectAdmin is now supported
 - version 0.10: Fixed an installation script for cPanel.
 - version 0.9: Spanish translation added. Switched to jQuery v3.7.1 and Bootstrap v4.6.2. Code optimization added.
 - version 0.8: Turkish translation added. Switched to jQuery 2.2.4.
